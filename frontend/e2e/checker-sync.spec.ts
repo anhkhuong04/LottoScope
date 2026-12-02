@@ -23,6 +23,7 @@ for (const outcome of ['success', 'failure after saving a draw'] as const) {
         similar_page_size: number
       }
       expect(body.main_numbers).toEqual([1, 2, 3, 4, 5])
+      expect(body.similar_page).toBe(1)
       const data: CheckResponse = {
         context: {
           game: game.id,
@@ -38,7 +39,7 @@ for (const outcome of ['success', 'failure after saving a draw'] as const) {
         overlap_histogram: {},
         similar_draws: {
           items: [],
-          total: 15,
+          total: 0,
           page: body.similar_page,
           page_size: body.similar_page_size,
         },
@@ -59,8 +60,6 @@ for (const outcome of ['success', 'failure after saving a draw'] as const) {
 
     await page.goto('/checker?game=lotto_535&numbers=1,2,3,4,5')
     await expect(page.getByText('Checked 30 draws', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Next page' }).click()
-    await expect(page.getByRole('textbox', { name: 'Go to page' })).toHaveValue('2')
     const numbersTab = page.getByRole('tab', { name: /^Numbers/ })
     await numbersTab.click()
     await page.getByRole('button', { name: 'Sync', exact: true }).click()
@@ -72,6 +71,6 @@ for (const outcome of ['success', 'failure after saving a draw'] as const) {
       'true',
     )
     await page.getByRole('tab', { name: /^Similar Draws/ }).click()
-    await expect(page.getByRole('textbox', { name: 'Go to page' })).toHaveValue('2')
+    await expect(page.getByText('No draws match at least 3 main numbers.')).toBeVisible()
   })
 }

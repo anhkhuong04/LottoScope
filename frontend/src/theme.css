@@ -356,6 +356,10 @@ h3 {
 }
 .checker-similar-list {
   display: grid;
+  max-block-size: min(27rem, 65vh);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-inline-end: 8px;
 }
 .checker-similar-row {
   display: grid;

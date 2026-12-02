@@ -1,7 +1,8 @@
 import type { KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import type { CheckResponse } from '../../api'
-import { Ball, Balls, Pager, formatPercent } from '../../ui'
+import { Ball, Balls, formatPercent } from '../../ui'
+import { MIN_SIMILAR_MATCHES, SimilarDraws } from './SimilarDraws'
 
 export type DetailTab = 'similar' | 'numbers' | 'pairs'
 
@@ -9,7 +10,7 @@ export function CheckerDetails({
   data,
   activeTab,
   setActiveTab,
-  setPage,
+  onRefresh,
   selectedSet,
   search,
   tabsId,
@@ -17,13 +18,17 @@ export function CheckerDetails({
   data: CheckResponse
   activeTab: DetailTab
   setActiveTab: (tab: DetailTab) => void
-  setPage: (page: number) => void
+  onRefresh: () => void
   selectedSet: ReadonlySet<number>
   search: string
   tabsId: string
 }) {
+  let similarCount = 0
+  for (let count = MIN_SIMILAR_MATCHES; count <= data.main_numbers.length; count++) {
+    similarCount += data.overlap_histogram[`match_${count}`] ?? 0
+  }
   const tabs = [
-    { id: 'similar', label: 'Similar Draws', count: data.similar_draws.total },
+    { id: 'similar', label: 'Similar Draws', count: similarCount },
     { id: 'numbers', label: 'Numbers', count: data.number_analysis.length },
     { id: 'pairs', label: 'Pairs', count: data.pair_analysis.length },
   ] as const
@@ -59,47 +64,21 @@ export function CheckerDetails({
         ))}
       </div>
 
-      {activeTab === 'similar' && (
-        <div
-          id={`${tabsId}-panel-similar`}
-          role="tabpanel"
-          aria-labelledby={`${tabsId}-tab-similar`}
-          className="checker-tabpanel"
-        >
-          <div className="checker-similar-list">
-            {data.similar_draws.items.map((item) => (
-              <div className="checker-similar-row" key={item.draw.draw_id}>
-                <div className="checker-similar-head">
-                  <div className="draw-meta">
-                    <Link className="draw-id" to={`/history/${item.draw.draw_id}${search}`}>
-                      #{item.draw.draw_id}
-                    </Link>
-                    <span className="draw-date">{item.draw.draw_date}</span>
-                  </div>
-                  <span className="pill checker-match-pill">{item.overlap_count} matched</span>
-                  <Link className="link-arrow" to={`/history/${item.draw.draw_id}${search}`}>
-                    Details →
-                  </Link>
-                </div>
-                <Balls
-                  values={item.draw.main_numbers}
-                  special={item.draw.special_number}
-                  highlighted={selectedSet}
-                />
-              </div>
-            ))}
-            {data.similar_draws.items.length === 0 && (
-              <p className="muted">No similar draws found.</p>
-            )}
-          </div>
-          <Pager
-            page={data.similar_draws.page}
-            total={data.similar_draws.total}
-            pageSize={data.similar_draws.page_size}
-            setPage={(page) => setPage(page)}
-          />
-        </div>
-      )}
+      <div
+        id={`${tabsId}-panel-similar`}
+        role="tabpanel"
+        aria-labelledby={`${tabsId}-tab-similar`}
+        className="checker-tabpanel"
+        hidden={activeTab !== 'similar'}
+      >
+        <SimilarDraws
+          data={data}
+          total={similarCount}
+          onRefresh={onRefresh}
+          selectedSet={selectedSet}
+          search={search}
+        />
+      </div>
 
       {activeTab === 'numbers' && (
         <div

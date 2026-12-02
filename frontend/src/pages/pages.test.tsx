@@ -196,14 +196,14 @@ describe('mobile-optimized analytics pages', () => {
       overlap_histogram: {
         match_0: 500,
         match_1: 350,
-        match_2: 140,
-        match_3: 30,
-        match_4: 6,
+        match_2: 175,
+        match_3: 0,
+        match_4: 1,
         match_5: 0,
       },
       similar_draws: {
         page: 1,
-        page_size: 5,
+        page_size: 25,
         total: 1,
         items: [
           {
@@ -250,7 +250,7 @@ describe('mobile-optimized analytics pages', () => {
     expect(api).toHaveBeenCalledWith(
       '/games/lotto_535/combinations/check',
       expect.any(Object),
-      expect.objectContaining({ main_numbers: [1, 2, 3, 4, 5], similar_page_size: 5 }),
+      expect.objectContaining({ main_numbers: [1, 2, 3, 4, 5], similar_page: 1 }),
     )
     await waitFor(() => expect(screen.getByText('Checked 1026 draws')).toBeVisible())
     expect(screen.queryByText(/Exact Matches:/i)).toBeNull()

@@ -27,7 +27,6 @@ export function Checker() {
   const [selected, setSelected] = useState<number[]>(() =>
     parseCombination(search.get('numbers'), game!.main_min, game!.main_max, game!.main_count),
   )
-  const [similarPage, setSimilarPage] = useState(1)
   const [activeTab, setActiveTab] = useState<DetailTab>('similar')
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{ key: string; data: CheckResponse } | null>(null)
@@ -37,8 +36,7 @@ export function Checker() {
   const tabsId = useId()
   const sortedSelected = [...selected].sort((a, b) => a - b)
   const selectedSet = new Set(sortedSelected)
-  const contextKey = `${game!.id}:${JSON.stringify(analysisWindow)}:${sortedSelected.join(',')}`
-  const key = `${contextKey}:${similarPage}`
+  const key = `${game!.id}:${JSON.stringify(analysisWindow)}:${sortedSelected.join(',')}`
   const validation = validateNumbers(
     sortedSelected,
     game!.main_min,
@@ -46,7 +44,7 @@ export function Checker() {
     game!.main_count,
   )
   const wasValid = useRef(!validation)
-  const loading = !validation && (loadingKey?.startsWith(`${contextKey}:`) ?? false)
+  const loading = !validation && loadingKey === key
 
   useEffect(() => {
     const isNowValid = !validation
@@ -66,15 +64,14 @@ export function Checker() {
     const controller = new AbortController()
     const requestKey = key
     const numbers = [...sortedSelected]
-    const page = similarPage
     const gameId = game!.id
     setLoadingKey(requestKey)
     setError(null)
     api<CheckResponse>(`/games/${gameId}/combinations/check`, controller.signal, {
       main_numbers: numbers,
       analysis_window: analysisWindow,
-      similar_page: page,
-      similar_page_size: 5,
+      similar_page: 1,
+      similar_page_size: 25,
     })
       .then((data) => {
         if (!controller.signal.aborted) {
@@ -104,11 +101,6 @@ export function Checker() {
           ? [...values, number].sort((a, b) => a - b)
           : values,
     )
-    setSimilarPage(1)
-  }
-  const clear = () => {
-    setSelected([])
-    setSimilarPage(1)
   }
   const data = result?.key === key ? result.data : null
   const visibleError = error?.key === key ? error.message : null
@@ -132,7 +124,7 @@ export function Checker() {
               <button
                 className="btn btn-sm"
                 disabled={selected.length === 0}
-                onClick={clear}
+                onClick={() => setSelected([])}
                 aria-label="Clear selected numbers"
               >
                 Clear
@@ -235,10 +227,11 @@ export function Checker() {
       </div>
       {data && (
         <CheckerDetails
+          key={`${key}:${data.context.as_of_draw_id}:${data.context.data_version}`}
           data={data}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
-          setPage={setSimilarPage}
+          onRefresh={() => setAttempt((value) => value + 1)}
           selectedSet={selectedSet}
           search={globalSearch(game!.id, analysisWindow)}
           tabsId={tabsId}
